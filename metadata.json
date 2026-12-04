@@ -1,0 +1,6 @@
+{
+  "name": "পাসপোর্ট ও ভিসা ফটো স্টুডিও",
+  "description": "দেশের সরকারি মাপ অনুযায়ী স্বয়ংক্রিয় পাসপোর্ট, ভিসা ও আইডি ছবি তৈরির বিনামূল্যে ও নিরাপদ ব্রাউজার স্টুডিও।",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
