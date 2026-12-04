@@ -1,8 +1,4 @@
-import {
-  FaceLandmarker,
-  FilesetResolver,
-  ImageSegmenter,
-} from '@mediapipe/tasks-vision';
+import type { FaceLandmarker, ImageSegmenter } from '@mediapipe/tasks-vision';
 import { DetectedFaceMetrics } from '../types/photo';
 
 const FACE_LANDMARKER_MODEL_URL =
@@ -12,6 +8,36 @@ const SELFIE_SEGMENTER_MODEL_URL =
 
 let faceLandmarkerPromise: Promise<FaceLandmarker | null> | null = null;
 let imageSegmenterPromise: Promise<ImageSegmenter | null> | null = null;
+let stderrFilterInstalled = false;
+
+/**
+ * MediaPipe's C++ WASM runtime logs informational messages (like
+ * "INFO: Created TensorFlow Lite XNNPACK delegate for CPU.") to stderr/console.error.
+ * Route only those benign TFLite/absl info lines to console.debug before WASM loads,
+ * while preserving all real errors on console.error.
+ */
+function installMediaPipeStderrFilter(): void {
+  if (stderrFilterInstalled || typeof window === 'undefined') return;
+  stderrFilterInstalled = true;
+
+  const originalError = console.error.bind(console);
+  console.error = (...args: unknown[]) => {
+    const first = args[0];
+    if (
+      typeof first === 'string' &&
+      (first.startsWith('INFO: Created TensorFlow Lite') ||
+        first.startsWith('WARNING: All log messages before absl::InitializeLog') ||
+        /^I\d{4}\s/.test(first) ||
+        /^W\d{4}\s/.test(first))
+    ) {
+      console.debug(...args);
+      return;
+    }
+    originalError(...args);
+  };
+}
+
+installMediaPipeStderrFilter();
 
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -31,24 +57,28 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 }
 
 function getWasmBaseUrl(): string {
-  // Ensures WASM loads cleanly from both root (/) and GitHub Pages subpaths (/repo-name/)
-  const base = import.meta.env.BASE_URL || './';
-  if (typeof window !== 'undefined') {
-    return new URL(`${base}wasm`.replace(/\/+\.?\/+/g, '/'), window.location.href).href;
+  if (typeof window === 'undefined') return './wasm';
+  if (import.meta.env.DEV) {
+    return new URL('/wasm', window.location.origin).href;
   }
-  return './wasm';
+  // In production build, bundled JS lives in dist/assets/index-*.js so ../wasm resolves cleanly
+  // on both root domains and GitHub Pages subpaths (/repo-name/ or /repo-name).
+  return new URL('../wasm', import.meta.url).href;
 }
 
 async function getFaceLandmarker(): Promise<FaceLandmarker | null> {
   if (!faceLandmarkerPromise) {
     faceLandmarkerPromise = (async () => {
       try {
+        const { FaceLandmarker: FL, FilesetResolver } = await import(
+          '@mediapipe/tasks-vision'
+        );
         const vision = await withTimeout(
           FilesetResolver.forVisionTasks(getWasmBaseUrl()),
           7000
         );
         return await withTimeout(
-          FaceLandmarker.createFromOptions(vision, {
+          FL.createFromOptions(vision, {
             baseOptions: {
               modelAssetPath: FACE_LANDMARKER_MODEL_URL,
               delegate: 'CPU',
@@ -72,12 +102,15 @@ async function getImageSegmenter(): Promise<ImageSegmenter | null> {
   if (!imageSegmenterPromise) {
     imageSegmenterPromise = (async () => {
       try {
+        const { ImageSegmenter: IS, FilesetResolver } = await import(
+          '@mediapipe/tasks-vision'
+        );
         const vision = await withTimeout(
           FilesetResolver.forVisionTasks(getWasmBaseUrl()),
           7000
         );
         return await withTimeout(
-          ImageSegmenter.createFromOptions(vision, {
+          IS.createFromOptions(vision, {
             baseOptions: {
               modelAssetPath: SELFIE_SEGMENTER_MODEL_URL,
               delegate: 'CPU',
