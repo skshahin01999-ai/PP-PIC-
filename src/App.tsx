@@ -1,5 +1,7 @@
 import { Check, ImagePlus, Info, Sparkles, Upload } from 'lucide-react';
 import { ChangeEvent, DragEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import sampleFemalePortrait from './assets/images/sample_portrait_female_1796388263027.jpg';
+import sampleMalePortrait from './assets/images/sample_portrait_male_1796388263743.jpg';
 import ClothingCustomizer from './components/ClothingCustomizer';
 import CountrySelectorPanel from './components/CountrySelectorPanel';
 import PhotoPreviewStage from './components/PhotoPreviewStage';
@@ -16,13 +18,13 @@ const SAMPLE_PORTRAITS = [
   {
     id: 'male',
     labelBn: 'নমুনা ছবি (পুরুষ)',
-    url: '/src/assets/images/sample_portrait_male_1796388263743.jpg',
+    url: sampleMalePortrait,
     defaultClothingType: 'suit_tie' as const,
   },
   {
     id: 'female',
     labelBn: 'নমুনা ছবি (নারী)',
-    url: '/src/assets/images/sample_portrait_female_1796388263027.jpg',
+    url: sampleFemalePortrait,
     defaultClothingType: 'saree' as const,
   },
 ];

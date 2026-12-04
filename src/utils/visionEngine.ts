@@ -30,12 +30,21 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   });
 }
 
+function getWasmBaseUrl(): string {
+  // Ensures WASM loads cleanly from both root (/) and GitHub Pages subpaths (/repo-name/)
+  const base = import.meta.env.BASE_URL || './';
+  if (typeof window !== 'undefined') {
+    return new URL(`${base}wasm`.replace(/\/+\.?\/+/g, '/'), window.location.href).href;
+  }
+  return './wasm';
+}
+
 async function getFaceLandmarker(): Promise<FaceLandmarker | null> {
   if (!faceLandmarkerPromise) {
     faceLandmarkerPromise = (async () => {
       try {
         const vision = await withTimeout(
-          FilesetResolver.forVisionTasks('/wasm'),
+          FilesetResolver.forVisionTasks(getWasmBaseUrl()),
           7000
         );
         return await withTimeout(
@@ -64,7 +73,7 @@ async function getImageSegmenter(): Promise<ImageSegmenter | null> {
     imageSegmenterPromise = (async () => {
       try {
         const vision = await withTimeout(
-          FilesetResolver.forVisionTasks('/wasm'),
+          FilesetResolver.forVisionTasks(getWasmBaseUrl()),
           7000
         );
         return await withTimeout(
